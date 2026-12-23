@@ -1,15 +1,18 @@
 <!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Quét điểm danh</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#f2f4f7;color:#1c1c1c;max-width:480px;margin:auto}
-input,button{font-size:16px;padding:11px;border-radius:8px;border:1px solid #bbb;width:100%;box-sizing:border-box;margin-bottom:8px}
-button{background:#0b5cab;color:#fff;border:0}.hang{display:flex;gap:8px}.c{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px}
-video{width:100%;border-radius:12px;background:#000;min-height:180px}
-#tong{white-space:pre-line}#kq{font-size:19px;white-space:pre-line;text-align:center;min-height:72px}
-.ok{background:#d9f2d9!important}.trung{background:#fff0c2!important}.sai{background:#fbd5d5!important}
-.dv{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:7px 0;gap:8px}.du{color:#1b6e20;font-weight:bold}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font:16px/1.45 Arial,Helvetica,sans-serif;margin:0 auto;padding:12px;background:#fff;color:#000;max-width:480px}
+h1{font-size:18px;margin:4px 0 14px}label{display:block}
+input,button{font:inherit;padding:10px;border:1px solid #767676;border-radius:2px;width:100%;margin-bottom:8px;background:#fff;color:#000}label input{margin-top:3px}
+button{background:#efefef}.chinh{background:#1f4e79;border-color:#1f4e79;color:#fff}.hang{display:flex;gap:8px}
+.c{border:1px solid #8c8c8c;padding:10px;margin-bottom:8px}
+video{width:100%;background:#000;min-height:180px;display:block;margin-bottom:8px}
+#tong{white-space:pre-line}#kq{font-size:19px;white-space:pre-line;text-align:center;min-height:76px}
+.ok{background:#d4ecd4}.trung{background:#fff0b8}.sai{background:#f9d0d0}
+.dv{display:flex;justify-content:space-between;border-top:1px solid #c4c4c4;padding:6px 0;gap:8px}.dv:first-child{border-top:0}.du{color:#1b6b2f;font-weight:700}
 </style></head><body>
-<div id="vao" class="c"><b>Đăng nhập cán bộ quét</b><p></p>
-<input id="link" placeholder="Link máy chủ (kết thúc bằng /exec)"><input id="mk" type="password" placeholder="Mật khẩu quét"><input id="canBo" placeholder="Tên cán bộ quét"><button id="ok">Bắt đầu</button></div>
+<div id="vao"><h1>Đăng nhập cán bộ quét</h1>
+<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<input id="mk" type="password"></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button></div>
 <div id="man" hidden>
   <div class="c trung" id="cho" hidden></div>
   <div class="c" id="tong">Đã có mặt: ...</div>
@@ -18,7 +21,7 @@ video{width:100%;border-radius:12px;background:#000;min-height:180px}
   <div class="hang"><button id="diThay">Đánh dấu đi thay</button><button id="xem">Bảng đơn vị</button></div>
   <div id="bang" hidden>
     <div class="c" id="ds"></div>
-    <div class="c"><b>Xử lý theo SBD</b><p></p><input id="sbd" placeholder="SBD"><input id="lyDo" placeholder="Lý do (bắt buộc)">
+    <div class="c"><h1>Xử lý theo SBD</h1><input id="sbd" placeholder="SBD"><input id="lyDo" placeholder="Lý do (bắt buộc)">
       <div class="hang"><button id="xn">Xác nhận tay</button><button id="huy">Hủy lượt</button></div></div>
     <button id="bc">Xuất báo cáo</button>
   </div>
@@ -10145,18 +10148,18 @@ function hien(t,c){$('kq').textContent=t;$('kq').className='c '+(c||'')}
 function ketQua(k){
   if(k.ok||k.trung){
     cuoi=k.sbd;
-    hien((k.ok?'✔ ':'⚠ ')+'SBD '+k.sbd+' · '+k.donVi+'\n'+(k.trung?k.loi+'\n':'')+k.donVi+': '+k.co+'/'+k.tong+(k.co===k.tong?' ĐỦ':''),k.ok?'ok':'trung');
-  }else{cuoi='';hien('✖ '+k.loi,'sai')}
+    hien('SBD '+k.sbd+', '+k.donVi+'\n'+(k.trung?k.loi+'\n':'')+k.donVi+': '+k.co+'/'+k.tong+(k.co===k.tong?' ĐỦ':''),k.ok?'ok':'trung');
+  }else{cuoi='';hien(k.loi,'sai')}
   if(navigator.vibrate)navigator.vibrate(k.ok?100:[80,80,80]);
 }
 async function tai(){
   var t=await goi({viec:'tongHop'});
   if(!t.ok)return t;
-  $('tong').textContent=(t.mo===false?'ĐIỂM DANH ĐANG ĐÓNG, không ghi thêm lượt\n':'')+t.ten+' · Đã có mặt: '+t.co+'/'+t.tong;$('tong').className='c'+(t.mo===false?' trung':'');
+  $('tong').textContent=(t.mo===false?'ĐIỂM DANH ĐANG ĐÓNG, không ghi thêm lượt\n':'')+t.ten+'\nĐã có mặt: '+t.co+'/'+t.tong;$('tong').className='c'+(t.mo===false?' trung':'');
   $('ds').textContent='';
   t.donVi.forEach(function(d){
     var x=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
-    x.className='dv';a.textContent=d.donVi;b.textContent=d.co+'/'+d.tong+(d.co===d.tong?' ĐỦ':' · thiếu '+d.thieu.join(', '));
+    x.className='dv';a.textContent=d.donVi;b.textContent=d.co+'/'+d.tong+(d.co===d.tong?' ĐỦ':', thiếu '+d.thieu.join(', '));
     if(d.co===d.tong)b.className='du';x.append(a,b);$('ds').append(x);
   });
   return t;
@@ -10169,7 +10172,7 @@ async function guiHang(){
   while(hang.length){
     var k=await goi({viec:'quet',ma:hang[0]});
     if(k.ok||k.trung){hang.shift();luuHang()}
-    else if(k.loi==='Mã không có trong danh sách'){hang.shift();luuHang();hien('✖ Một mã lưu tạm không hợp lệ','sai')}
+    else if(k.loi==='Mã không có trong danh sách'){hang.shift();luuHang();hien('Một mã lưu tạm không hợp lệ','sai')}
     else break;
   }
   dangGui=false;
@@ -10194,13 +10197,13 @@ function vong(){
 async function xuLy(ma){
   if(ma===maCuoi&&Date.now()-lucCuoi<5000){lucCuoi=Date.now();return}
   ban=true;maCuoi=ma;lucCuoi=Date.now();
-  if(!/^DD-[A-Z0-9]{10}$/.test(ma)){cuoi='';hien('✖ Đây không phải mã điểm danh','sai')}
+  if(!/^DD-[A-Z0-9]{10}$/.test(ma)){cuoi='';hien('Đây không phải mã điểm danh','sai')}
   else{
     hien('Đang ghi...');
     var k=await goi({viec:'quet',ma:ma});
     if(k.mang||/bận|Lỗi máy chủ/.test(k.loi||'')){
       if(hang.indexOf(ma)<0)hang.push(ma);luuHang();cuoi='';
-      hien('⏳ Đã lưu tạm trên máy này, sẽ gửi sau','trung');if(navigator.vibrate)navigator.vibrate(200);
+      hien('Đã lưu tạm trên máy này, sẽ gửi sau','trung');if(navigator.vibrate)navigator.vibrate(200);
     }else{ketQua(k);tai()}
   }
   lucCuoi=Date.now();ban=false;
