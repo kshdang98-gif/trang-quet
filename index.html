@@ -12,7 +12,7 @@ video{width:100%;background:#000;min-height:180px;display:block;margin-bottom:8p
 .dv{display:flex;justify-content:space-between;border-top:1px solid #c4c4c4;padding:6px 0;gap:8px}.dv:first-child{border-top:0}.du{color:#1b6b2f;font-weight:700}
 </style></head><body>
 <div id="vao"><h1>Đăng nhập cán bộ quét</h1>
-<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<input id="mk" type="password"></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button></div>
+<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<input id="mk" type="password"></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button><p>Bấm Bắt đầu sẽ có tiếng bíp. Không nghe thấy thì tắt chế độ im lặng và tăng âm lượng.</p></div>
 <div id="man" hidden>
   <div class="c trung" id="cho" hidden></div>
   <div class="c" id="tong">Đã có mặt: ...</div>
@@ -10144,17 +10144,30 @@ async function goi(o){
   }catch(e){return {ok:false,mang:true,loi:'Mất kết nối. CHƯA chắc đã ghi, hãy quét lại.'}}
   finally{clearTimeout(t)}
 }
+// tiếng báo: ok 1 tiếng cao, tam (lưu tạm) 2 tiếng vừa, sai (trùng hoặc lỗi) 3 tiếng trầm. Trình duyệt chỉ cho kêu sau khi bấm nút
+var am=null;
+function moAm(){try{am=am||new (window.AudioContext||window.webkitAudioContext)();if(am.state!=='running')am.resume()}catch(e){}}
+function keu(l){
+  var k={ok:[1,1400,.18],tam:[2,800,.12],sai:[3,330,.16]}[l];
+  if(navigator.vibrate)navigator.vibrate(l==='ok'?100:l==='tam'?200:[80,80,80]);
+  if(!am)return;moAm();
+  try{for(var i=0;i<k[0];i++){
+    var o=am.createOscillator(),g=am.createGain(),t=am.currentTime+.02+i*(k[2]+.08);
+    o.type='square';o.frequency.value=k[1];g.gain.setValueAtTime(.35,t);g.gain.setValueAtTime(.35,t+k[2]-.02);g.gain.linearRampToValueAtTime(0,t+k[2]);
+    o.connect(g);g.connect(am.destination);o.start(t);o.stop(t+k[2]);
+  }}catch(e){}
+}
 function hien(t,c){$('kq').textContent=t;$('kq').className='c '+(c||'')}
 function ketQua(k){
   if(k.ok||k.trung){
     cuoi=k.sbd;
     hien('SBD '+k.sbd+', '+k.donVi+'\n'+(k.trung?k.loi+'\n':'')+k.donVi+': '+k.co+'/'+k.tong+(k.co===k.tong?' ĐỦ':''),k.ok?'ok':'trung');
   }else{cuoi='';hien(k.loi,'sai')}
-  if(navigator.vibrate)navigator.vibrate(k.ok?100:[80,80,80]);
+  keu(k.ok?'ok':'sai');
 }
-async function tai(){
-  var t=await goi({viec:'tongHop'});
-  if(!t.ok)return t;
+var T=null,sua=0; // số liệu gần nhất; sua đếm lượt vừa ghi, để số liệu tải trước đó không đè lên
+function veTong(){
+  var t=T;
   $('tong').textContent=(t.mo===false?'ĐIỂM DANH ĐANG ĐÓNG, không ghi thêm lượt\n':'')+t.ten+'\nĐã có mặt: '+t.co+'/'+t.tong;$('tong').className='c'+(t.mo===false?' trung':'');
   $('ds').textContent='';
   t.donVi.forEach(function(d){
@@ -10162,6 +10175,16 @@ async function tai(){
     x.className='dv';a.textContent=d.donVi;b.textContent=d.co+'/'+d.tong+(d.co===d.tong?' ĐỦ':', thiếu '+d.thieu.join(', '));
     if(d.co===d.tong)b.className='du';x.append(a,b);$('ds').append(x);
   });
+}
+// ghi được thì tự cộng vào bảng, khỏi hỏi lại máy chủ sau mỗi lượt; 30 giây một lần vẫn tải số đúng
+function congThem(k){
+  if(!T||!k.ok)return;sua++;T.co++;
+  T.donVi.forEach(function(d){if(d.donVi===k.donVi){d.co=k.co;d.tong=k.tong;d.thieu=d.thieu.filter(function(x){return x!==k.sbd})}});veTong();
+}
+async function tai(){
+  var s0=sua,t=await goi({viec:'tongHop'});
+  if(!t.ok||s0!==sua)return t;
+  T=t;veTong();
   return t;
 }
 var hang=[];try{hang=JSON.parse(doc('hang'))||[]}catch(e){}
@@ -10171,17 +10194,27 @@ async function guiHang(){
   if(dangGui||$('man').hidden)return;dangGui=true;
   while(hang.length){
     var k=await goi({viec:'quet',ma:hang[0]});
-    if(k.ok||k.trung){hang.shift();luuHang()}
+    if(k.ok||k.trung){hang.shift();luuHang();congThem(k)}
     else if(k.loi==='Mã không có trong danh sách'){hang.shift();luuHang();hien('Một mã lưu tạm không hợp lệ','sai')}
     else break;
   }
   dangGui=false;
 }
 setInterval(guiHang,8000);
+var giu=null;
+async function giuSang(){try{giu=await navigator.wakeLock.request('screen')}catch(e){}}
+// khóa máy hoặc chuyển ứng dụng rồi quay lại: giữ màn hình sáng và mở lại camera nếu đã bị ngắt
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden||$('man').hidden)return;
+  giuSang();guiHang();var s=$('v').srcObject,c=s&&s.getVideoTracks()[0];
+  if(!c||c.readyState==='ended'||c.muted)moCamera();else $('v').play().catch(function(){});
+});
+var dangQuay=false;
 async function moCamera(){
   try{
+    if($('v').srcObject)$('v').srcObject.getTracks().forEach(function(c){c.stop()});
     var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
-    $('v').srcObject=s;await $('v').play();requestAnimationFrame(vong);
+    $('v').srcObject=s;await $('v').play();if(!dangQuay){dangQuay=true;requestAnimationFrame(vong)}
   }catch(e){hien('Không mở được camera. Hãy cho phép quyền camera và mở bằng Chrome hoặc Safari.','sai')}
 }
 var lan=0;
@@ -10197,24 +10230,24 @@ function vong(){
 async function xuLy(ma){
   if(ma===maCuoi&&Date.now()-lucCuoi<5000){lucCuoi=Date.now();return}
   ban=true;maCuoi=ma;lucCuoi=Date.now();
-  if(!/^DD-[A-Z0-9]{10}$/.test(ma)){cuoi='';hien('Đây không phải mã điểm danh','sai')}
+  if(!/^DD-[A-Z0-9]{10}$/.test(ma)){cuoi='';hien('Đây không phải mã điểm danh','sai');keu('sai')}
   else{
     hien('Đang ghi...');
     var k=await goi({viec:'quet',ma:ma});
     if(k.mang||/bận|Lỗi máy chủ/.test(k.loi||'')){
       if(hang.indexOf(ma)<0)hang.push(ma);luuHang();cuoi='';
-      hien('Đã lưu tạm trên máy này, sẽ gửi sau','trung');if(navigator.vibrate)navigator.vibrate(200);
-    }else{ketQua(k);tai()}
+      hien('Đã lưu tạm trên máy này, sẽ gửi sau','trung');keu('tam');
+    }else{ketQua(k);if(k.ok)congThem(k);else if(!k.trung)tai()}
   }
   lucCuoi=Date.now();ban=false;
 }
 $('ok').onclick=async function(){
   if(!$('link').value||!$('mk').value||!$('canBo').value.trim()){alert('Nhập đủ 3 ô');return}
-  $('ok').disabled=true;
+  moAm();$('ok').disabled=true;
   var t=await tai();$('ok').disabled=false;
   if(!t.ok){alert(t.loi);return}
   luu('link',$('link').value);luu('canBo',$('canBo').value);
-  $('vao').hidden=true;$('man').hidden=false;luuHang();guiHang();moCamera();
+  $('vao').hidden=true;$('man').hidden=false;keu('ok');luuHang();guiHang();giuSang();moCamera();
 };
 $('xem').onclick=function(){$('bang').hidden=!$('bang').hidden;tai()};
 $('diThay').onclick=async function(){
