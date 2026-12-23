@@ -10264,4 +10264,13 @@ async function tay(viec){
 $('xn').onclick=function(){tay('xacNhan')};$('huy').onclick=function(){tay('huy')};
 $('bc').onclick=async function(){var k=await goi({viec:'baoCao'});hien(k.ok?'Đã tạo trang "'+k.ten+'" trong bảng tính':k.loi,k.ok?'ok':'sai')};
 setInterval(function(){if(!$('man').hidden&&!ban)tai()},30000);
+// nút Hiện/Ẩn mật khẩu luôn có mặt; con mắt sẵn của Edge tự mất khi rời ô nên tắt đi
+(function(){
+  var o=$('mk'),h=document.createElement('span'),b=document.createElement('button'),c=document.createElement('style');c.textContent='#mk::-ms-reveal{display:none}';document.head.append(c);
+  h.style.cssText='display:flex;gap:6px;align-items:stretch;margin:'+getComputedStyle(o).marginTop+' 0 '+getComputedStyle(o).marginBottom;o.before(h);h.append(o,b);
+  o.style.cssText='flex:1;width:auto;min-width:0;margin:0';b.type='button';b.id='hienMK';b.className='vien';b.style.cssText='flex:none;width:58px;margin:0;padding:0';
+  function dat(hien){o.type=hien?'text':'password';b.textContent=hien?'Ẩn':'Hiện';b.setAttribute('aria-label',(hien?'Ẩn':'Hiện')+' mật khẩu')}
+  o.spellcheck=false;o.setAttribute('autocapitalize','none');b.onmousedown=function(e){e.preventDefault()};b.onclick=function(){dat(o.type==='password')};
+  $('ok').addEventListener('click',function(){dat(false)});dat(false);
+})();
 </script></body></html>
