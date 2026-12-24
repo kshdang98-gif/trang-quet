@@ -4,7 +4,7 @@
 body{font:16px/1.45 Arial,Helvetica,sans-serif;margin:0 auto;padding:12px;background:#fff;color:#000;max-width:480px}
 h1{font-size:18px;margin:4px 0 14px}label{display:block}
 input,button{font:inherit;padding:10px;border:1px solid #767676;border-radius:2px;width:100%;margin-bottom:8px;background:#fff;color:#000}label input{margin-top:3px}
-button{background:#efefef}.chinh{background:#1f4e79;border-color:#1f4e79;color:#fff}.hang{display:flex;gap:8px}
+button{background:#efefef}.mk{display:flex;gap:6px;margin:3px 0 8px}.mk input{flex:1;width:auto;min-width:0;margin:0}.mk button{width:58px;margin:0;padding:0}#mk::-ms-reveal{display:none}.chinh{background:#1f4e79;border-color:#1f4e79;color:#fff}.hang{display:flex;gap:8px}
 .c{border:1px solid #8c8c8c;padding:10px;margin-bottom:8px}
 /* khung ngắm: góc và vạch quét đổi màu theo kết quả của lượt vừa đọc */
 #cam{--m:#fff;position:relative;aspect-ratio:1;max-height:56vh;width:100%;background:#000;overflow:hidden;margin-bottom:8px}
@@ -26,7 +26,7 @@ button{background:#efefef}.chinh{background:#1f4e79;border-color:#1f4e79;color:#
 .dv{display:flex;justify-content:space-between;border-top:1px solid #c4c4c4;padding:6px 0;gap:8px}.dv:first-child{border-top:0}.du{color:#1b6b2f;font-weight:700}.do{color:#c00000;font-weight:700}
 </style></head><body>
 <div id="vao"><h1>Đăng nhập cán bộ quét</h1>
-<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<input id="mk" type="password"></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button><p>Bấm Bắt đầu sẽ có tiếng bíp. Không nghe thấy thì tắt chế độ im lặng và tăng âm lượng.</p></div>
+<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<span class="mk"><input id="mk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="hienMK" aria-label="Hiện mật khẩu">Hiện</button></span></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button><p>Bấm Bắt đầu sẽ có tiếng bíp. Không nghe thấy thì tắt chế độ im lặng và tăng âm lượng.</p></div>
 <div id="man" hidden>
   <div class="c trung" id="cho" hidden></div>
   <div class="c sai" id="rot" hidden><b>Lượt KHÔNG ghi được, báo bàn quản lý:</b><div id="rotDs"></div><button id="rotXong" style="margin:8px 0 0">Đã báo, xóa dòng này</button></div>
@@ -10148,6 +10148,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 });</script>
 <script>
 function $(i){return document.getElementById(i)}
+// nút Hiện/Ẩn mật khẩu, dùng chung cho trang quản lý, màn chiếu, trang quét
+function hienMK(hien){$('mk').type=hien?'text':'password';$('hienMK').textContent=hien?'Ẩn':'Hiện';$('hienMK').setAttribute('aria-label',(hien?'Ẩn':'Hiện')+' mật khẩu')}
+$('hienMK').onmousedown=function(e){e.preventDefault()};$('hienMK').onclick=function(){hienMK($('mk').type==='password')};
+$('ok').addEventListener('click',function(){hienMK(false)});
 function luu(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function doc(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 ['link','canBo'].forEach(function(i){$(i).value=doc(i)});
@@ -10205,46 +10209,45 @@ function congThem(k){
 }
 async function tai(){
   var s0=sua,t=await goi({viec:'tongHop'});
-  if(t.ok)sk=t.sk||'';
+  if(t.ok)sk=t.sk;
   if(!t.ok||s0!==sua)return t;
   T=t;veTong();
   return t;
 }
 // mỗi lượt lưu tạm giữ mã, sự kiện và lúc quét, để có mạng lại vẫn ghi đúng chỗ, đúng giờ
 var sk='',hang=[],rot=[];try{hang=JSON.parse(doc('hang'))||[]}catch(e){}try{rot=JSON.parse(doc('rot'))||[]}catch(e){}
-hang=hang.map(function(x){x=typeof x==='string'?{ma:x}:x;x.tre=true;return x}); // còn sót từ lần mở trước
+hang.forEach(function(x){x.tre=true}); // còn sót từ lần mở trước
+function gioPhut(luc,giay){return new Date(luc).toLocaleTimeString('en-GB').slice(0,giay?8:5)}
 function veRot(){$('rot').hidden=!rot.length;$('rotDs').textContent=rot.join('\n');$('rotDs').style.whiteSpace='pre-line'}
-function ghiRot(x,l){var d=x.luc?new Date(x.luc):null;rot.push((d?'Quét lúc '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+', ':'')+'mã cuối '+x.ma.slice(-4)+': '+l);rot=rot.slice(-20);luu('rot',JSON.stringify(rot));veRot()}
+function ghiRot(x,l){rot.push('Quét lúc '+gioPhut(x.luc)+', mã cuối '+x.ma.slice(-4)+': '+l);rot=rot.slice(-20);luu('rot',JSON.stringify(rot));veRot()}
 $('rotXong').onclick=function(){rot=[];luu('rot','[]');veRot()};veRot();
 function luuHang(){luu('hang',JSON.stringify(hang.map(function(x){return {ma:x.ma,sk:x.sk,luc:x.luc,tre:x.tre}})));var n=hang.filter(function(x){return x.tre}).length;$('cho').hidden=!n;$('cho').textContent='Đang lưu tạm '+n+' mã, sẽ tự gửi khi có mạng. KHÔNG đóng trang.'}
 var dangGui=false,gan=[]; // gan: các lượt vừa quét, hiện dưới camera
 function veGan(){$('gan').hidden=!gan.length;$('gan').textContent='';gan.forEach(function(g){var d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');d.className='dv';a.textContent=g.luc+'  '+g.ten;b.textContent=g.tt;b.className=g.c;d.append(a,b);$('gan').append(d)})}
-function themGan(x){var d=new Date(x.luc);x.g={luc:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),ten:'Mã cuối '+x.ma.slice(-4),tt:'đang ghi',c:''};gan.unshift(x.g);gan=gan.slice(0,6);veGan()}
+function themGan(x){x.g={luc:gioPhut(x.luc,true),ten:'Mã cuối '+x.ma.slice(-4),tt:'đang ghi',c:''};gan.unshift(x.g);gan=gan.slice(0,6);veGan()}
 function cuaMinh(x,k){return k.trung&&x.tre&&k.boi===$('canBo').value.trim()} // gửi lại lượt chính máy này đã ghi
 function xongGan(x,k){if(!x.g)return;if(k.sbd)x.g.ten='SBD '+k.sbd+', '+k.donVi;x.g.tt=k.ok||cuaMinh(x,k)?'đã ghi':k.trung?'đã quét trước đó':k.mang?'chờ mạng':'KHÔNG ghi';x.g.c=k.ok||cuaMinh(x,k)?'du':k.mang?'':'do';veGan()}
 async function guiHang(){
   if(dangGui||$('man').hidden)return;dangGui=true;
   while(hang.length){
     // gửi gộp mọi lượt đang chờ; lượt đã từng gửi hỏng thì kèm thời gian đã trôi qua để máy chủ ghi đúng giờ quét
-    var lo=hang.slice(0,20),t=await goi({viec:'quetNhieu',ds:lo.map(function(x){var o={ma:x.ma,sk:x.sk||''};if(x.tre&&x.sk)o.tuoi=Math.max(0,Date.now()-x.luc);return o})});
+    var lo=hang.slice(0,20),t=await goi({viec:'quetNhieu',ds:lo.map(function(x){var o={ma:x.ma,sk:x.sk};if(x.tre)o.tuoi=Math.max(0,Date.now()-x.luc);return o})});
     if(!t.ok||!t.kq){
       var moi=false;lo.forEach(function(x){if(!x.tre){x.tre=true;moi=true}xongGan(x,{mang:true})});luuHang();
       if(moi){cuoi='';hien(t.mang||/bận|Lỗi máy chủ/.test(t.loi||'')?'Đã lưu tạm trên máy này, sẽ gửi sau':t.loi+'\nĐã lưu tạm, sẽ gửi sau','trung');keu('tam')}
       break;
     }
-    var giuLai=[],doi=false,hetGiu=false;
+    var doi=false;
     lo.forEach(function(x,i){
       var k=t.kq[i],cuoiLo=i===lo.length-1&&hang.length===lo.length;
-      if(!k||(k.dong&&x.tre)){giuLai.push(x);hetGiu=true;return} // lượt cũ chưa rõ sự kiện: giữ tới khi mở lại
       xongGan(x,k);
-      if(k.ok){if(!k.bu)congThem(k);if(!x.tre){ketQua(k)}}
+      if(k.ok){if(!k.bu)congThem(k);if(!x.tre)ketQua(k)}
       else if(k.trung){if(!x.tre)ketQua(k);if(x.tre?!cuaMinh(x,k):!cuoiLo&&k.boi!==$('canBo').value.trim())ghiRot(x,'SBD '+k.sbd+', '+k.donVi+' đã được '+(k.boi||'máy khác')+' quét trước đó')}
       else if(x.tre){ghiRot(x,k.loi);keu('sai')}
       else{if(k.doiSK){doi=true;maCuoi=''}ketQua(k);if(!cuoiLo)ghiRot(x,k.loi)} // còn lượt sau đè lên thì ghi lại để khỏi sót
     });
-    hang=giuLai.concat(hang.slice(lo.length));luuHang();
+    hang=hang.slice(lo.length);luuHang();
     if(doi)await tai();
-    if(hetGiu)break;
   }
   dangGui=false;
 }
@@ -10363,13 +10366,4 @@ async function tay(viec){
 $('xn').onclick=function(){tay('xacNhan')};$('huy').onclick=function(){tay('huy')};
 $('bc').onclick=async function(){var k=await goi({viec:'baoCao'});hien(k.ok?'Đã tạo trang "'+k.ten+'" trong bảng tính':k.loi,k.ok?'ok':'sai')};
 setInterval(function(){if(!$('man').hidden)tai()},30000);
-// nút Hiện/Ẩn mật khẩu luôn có mặt; con mắt sẵn của Edge tự mất khi rời ô nên tắt đi
-(function(){
-  var o=$('mk'),h=document.createElement('span'),b=document.createElement('button'),c=document.createElement('style');c.textContent='#mk::-ms-reveal{display:none}';document.head.append(c);
-  h.style.cssText='display:flex;gap:6px;align-items:stretch;margin:'+getComputedStyle(o).marginTop+' 0 '+getComputedStyle(o).marginBottom;o.before(h);h.append(o,b);
-  o.style.cssText='flex:1;width:auto;min-width:0;margin:0';b.type='button';b.id='hienMK';b.className='vien';b.style.cssText='flex:none;width:58px;margin:0;padding:0';
-  function dat(hien){o.type=hien?'text':'password';b.textContent=hien?'Ẩn':'Hiện';b.setAttribute('aria-label',(hien?'Ẩn':'Hiện')+' mật khẩu')}
-  o.spellcheck=false;o.setAttribute('autocapitalize','none');b.onmousedown=function(e){e.preventDefault()};b.onclick=function(){dat(o.type==='password')};
-  $('ok').addEventListener('click',function(){dat(false)});dat(false);
-})();
 </script></body></html>
