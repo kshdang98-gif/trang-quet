@@ -26,10 +26,10 @@ button{background:#efefef}.mk{display:flex;gap:6px;margin:3px 0 8px}.mk input{fl
 .dv{display:flex;justify-content:space-between;border-top:1px solid #c4c4c4;padding:6px 0;gap:8px}.dv:first-child{border-top:0}.du{color:#1b6b2f;font-weight:700}.do{color:#c00000;font-weight:700}
 </style></head><body>
 <div id="vao"><h1>Đăng nhập cán bộ quét</h1>
-<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<span class="mk"><input id="mk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="hienMK" aria-label="Hiện mật khẩu">Hiện</button></span></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button><p>Bấm Bắt đầu sẽ có tiếng bíp. Không nghe thấy thì tắt chế độ im lặng và tăng âm lượng.</p></div>
+<label>Link máy chủ<input id="link" placeholder="Kết thúc bằng /exec"></label><label>Mật khẩu quét<span class="mk"><input id="mk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="hienMK" aria-label="Hiện mật khẩu">Hiện</button></span></label><label>Tên cán bộ quét<input id="canBo"></label><button class="chinh" id="ok">Bắt đầu</button><p>Khi chọn Bắt đầu, máy phát tiếng báo. Nếu không nghe thấy, đề nghị tắt chế độ im lặng và tăng âm lượng.</p></div>
 <div id="man" hidden>
   <div class="c trung" id="cho" hidden></div>
-  <div class="c sai" id="rot" hidden><b>Lượt KHÔNG ghi được, báo bàn quản lý:</b><div id="rotDs"></div><button id="rotXong" style="margin:8px 0 0">Đã báo, xóa dòng này</button></div>
+  <div class="c sai" id="rot" hidden><b>Lượt KHÔNG ghi được, đề nghị báo người quản lý:</b><div id="rotDs"></div><button id="rotXong" style="margin:8px 0 0">Đã báo, xóa thông báo này</button></div>
   <div class="c trung" id="khacNgay" hidden></div>
   <div class="c" id="tong">Đã có mặt: ...</div>
   <div id="cam"><video id="v" playsinline muted></video><div id="khung"><i></i><i></i><i></i><i></i><div id="vach"></div></div><canvas id="net"></canvas><div id="nutCam"><button id="zoom" hidden>Phóng 2x</button><button id="den" hidden>Bật đèn</button></div></div>
@@ -10148,6 +10148,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 });</script>
 <script>
 function $(i){return document.getElementById(i)}
+function tachTen(s){return s.replace(/, /g,',\n').split('\n')} // tên sự kiện dài thì xuống dòng sau dấu phẩy
 // nút Hiện/Ẩn mật khẩu, dùng chung cho trang quản lý, màn chiếu, trang quét
 function hienMK(hien){$('mk').type=hien?'text':'password';$('hienMK').textContent=hien?'Ẩn':'Hiện';$('hienMK').setAttribute('aria-label',(hien?'Ẩn':'Hiện')+' mật khẩu')}
 $('hienMK').onmousedown=function(e){e.preventDefault()};$('hienMK').onclick=function(){hienMK($('mk').type==='password')};
@@ -10163,7 +10164,7 @@ async function goi(o){
   try{
     var r=await fetch($('link').value.trim(),{method:'POST',body:JSON.stringify(o),signal:dk.signal});
     return await r.json();
-  }catch(e){return {ok:false,mang:true,loi:'Mất kết nối. CHƯA chắc đã ghi, hãy quét lại.'}}
+  }catch(e){return {ok:false,mang:true,loi:'Mất kết nối. CHƯA xác định đã ghi, đề nghị quét lại.'}}
   finally{clearTimeout(t)}
 }
 // tiếng báo: ok 1 tiếng cao, tam (lưu tạm) 2 tiếng vừa, sai (trùng hoặc lỗi) 3 tiếng trầm. Trình duyệt chỉ cho kêu sau khi bấm nút
@@ -10194,7 +10195,7 @@ var T=null,sua=0; // số liệu gần nhất; sua đếm lượt vừa ghi, đ�
 function veTong(){
   var t=T;
   $('tong').textContent=(t.mo===false?'ĐIỂM DANH ĐANG ĐÓNG, không ghi thêm lượt\n':'')+t.ten+(t.buoi?'\n'+t.buoi:'')+(t.ngay?'\nNgày '+t.ngay:'')+'\nĐã có mặt: '+t.co+'/'+t.tong;
-  var kn=t.ngay&&t.homNay&&t.ngay!==t.homNay;$('khacNgay').hidden=!kn;if(kn)$('khacNgay').textContent='Sự kiện này ghi ngày '+t.ngay+', hôm nay là '+t.homNay+'. Kiểm tra với bàn quản lý xem có mở nhầm sự kiện không.';$('tong').className='c'+(t.mo===false?' trung':'');
+  var kn=t.ngay&&t.homNay&&t.ngay!==t.homNay;$('khacNgay').hidden=!kn;if(kn)$('khacNgay').textContent='Sự kiện này ghi ngày '+t.ngay+', hôm nay là '+t.homNay+'. Đề nghị kiểm tra với người quản lý.';$('tong').className='c'+(t.mo===false?' trung':'');
   $('ds').textContent='';
   t.donVi.forEach(function(d){
     var x=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
@@ -10266,7 +10267,7 @@ async function moCamera(){
     if($('v').srcObject)$('v').srcObject.getTracks().forEach(function(c){c.stop()});
     var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
     $('v').srcObject=s;await $('v').play();if(!dangQuay){dangQuay=true;requestAnimationFrame(vong)}chinhCam();
-  }catch(e){hien('Không mở được camera. Hãy cho phép quyền camera và mở bằng Chrome hoặc Safari.','sai')}
+  }catch(e){hien('Không mở được camera. Đề nghị cho phép dùng camera và mở bằng Chrome hoặc Safari.','sai')}
 }
 // tự lấy nét liên tục; đèn và phóng to chỉ hiện khi máy có
 var kenh=null;
